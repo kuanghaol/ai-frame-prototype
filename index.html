@@ -1,0 +1,2275 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Wi-Fi AI 智能相框双端高保真原型</title>
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+  <style>
+    :root {
+      --bg: #f5f3ee;
+      --paper: #fffdf8;
+      --panel: #ffffff;
+      --ink: #232522;
+      --muted: #6f756f;
+      --line: #e4ded3;
+      --soft: #ede7dc;
+      --brand: #26756a;
+      --brand-2: #c86945;
+      --good: #2f7a55;
+      --warn: #b7791f;
+      --bad: #b94a48;
+      --blue: #3e6f95;
+      --amber: #d79a2b;
+      --coral: #d86b5a;
+      --green: #498c6a;
+      --lavender: #8a78a8;
+      --shadow: 0 18px 50px rgba(45, 43, 38, .12);
+      --radius: 8px;
+      --device-scale: .58;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      color: var(--ink);
+      background: var(--bg);
+      min-height: 100vh;
+    }
+
+    button, input, textarea, select {
+      font: inherit;
+    }
+
+    button {
+      border: 0;
+      cursor: pointer;
+    }
+
+    .workspace {
+      min-height: 100vh;
+      display: grid;
+      grid-template-rows: auto 1fr;
+    }
+
+    .topbar {
+      height: 72px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 28px;
+      background: rgba(255, 253, 248, .92);
+      border-bottom: 1px solid var(--line);
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      backdrop-filter: blur(16px);
+    }
+
+    .brandmark {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 260px;
+    }
+
+    .mark {
+      width: 38px;
+      height: 38px;
+      display: grid;
+      place-items: center;
+      border-radius: 8px;
+      background: var(--ink);
+      color: #fff;
+    }
+
+    .brandmark h1 {
+      margin: 0;
+      font-size: 16px;
+      line-height: 1.15;
+      letter-spacing: 0;
+    }
+
+    .brandmark p {
+      margin: 3px 0 0;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .surface-switch {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      padding: 4px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--soft);
+      gap: 4px;
+    }
+
+    .surface-switch button {
+      height: 36px;
+      min-width: 120px;
+      border-radius: 6px;
+      color: var(--muted);
+      background: transparent;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      font-weight: 700;
+      font-size: 14px;
+    }
+
+    .surface-switch button.active {
+      background: var(--panel);
+      color: var(--ink);
+      box-shadow: 0 4px 14px rgba(48, 45, 39, .12);
+    }
+
+    .demo-status {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 10px;
+      min-width: 260px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 28px;
+      padding: 0 10px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: var(--panel);
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    .pill.good { color: var(--good); border-color: rgba(47, 122, 85, .25); background: #f3faf5; }
+    .pill.warn { color: var(--warn); border-color: rgba(183, 121, 31, .25); background: #fff8e8; }
+    .pill.bad { color: var(--bad); border-color: rgba(185, 74, 72, .25); background: #fff1f0; }
+
+    .main-stage {
+      display: grid;
+      place-items: start center;
+      padding: 28px;
+    }
+
+    .hidden { display: none !important; }
+
+    .phone-shell {
+      width: 414px;
+      height: 872px;
+      padding: 12px;
+      border-radius: 36px;
+      background: #1d1e1b;
+      box-shadow: var(--shadow);
+    }
+
+    .phone-screen {
+      width: 100%;
+      height: 100%;
+      border-radius: 26px;
+      overflow: hidden;
+      background: var(--paper);
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+      position: relative;
+    }
+
+    .app-header {
+      padding: 20px 18px 12px;
+      background: var(--paper);
+      border-bottom: 1px solid rgba(228, 222, 211, .75);
+    }
+
+    .status-row {
+      height: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 18px;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .header-title-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .header-title-row h2 {
+      margin: 0;
+      font-size: 28px;
+      line-height: 1;
+      letter-spacing: 0;
+    }
+
+    .header-title-row .icon-btn,
+    .icon-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 8px;
+      background: #f0ebe2;
+      color: var(--ink);
+      display: inline-grid;
+      place-items: center;
+      flex: 0 0 auto;
+    }
+
+    .app-content {
+      overflow: auto;
+      padding: 16px 16px 96px;
+    }
+
+    .app-tabbar {
+      height: 82px;
+      border-top: 1px solid var(--line);
+      background: rgba(255, 253, 248, .95);
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      padding: 8px 8px 10px;
+      gap: 4px;
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      backdrop-filter: blur(14px);
+    }
+
+    .tab-btn {
+      border-radius: 8px;
+      background: transparent;
+      color: var(--muted);
+      display: grid;
+      place-items: center;
+      gap: 3px;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 4px;
+    }
+
+    .tab-btn.active {
+      background: #e8f2ee;
+      color: var(--brand);
+    }
+
+    .tab-btn i { width: 20px; height: 20px; }
+
+    .tab-btn.primary-tab {
+      transform: translateY(-18px);
+      background: var(--brand);
+      color: #fff;
+      box-shadow: 0 12px 28px rgba(38, 117, 106, .28);
+      min-height: 68px;
+      border-radius: 18px;
+      font-size: 11px;
+    }
+
+    .tab-btn.primary-tab.active {
+      background: var(--brand);
+      color: #fff;
+    }
+
+    .tab-btn.primary-tab i {
+      width: 26px;
+      height: 26px;
+    }
+
+    .section-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin: 18px 0 10px;
+    }
+
+    .section-title h3 {
+      margin: 0;
+      font-size: 17px;
+      letter-spacing: 0;
+    }
+
+    .section-title button {
+      background: transparent;
+      color: var(--brand);
+      font-size: 13px;
+      font-weight: 800;
+      padding: 0;
+    }
+
+    .card {
+      border: 1px solid var(--line);
+      background: var(--panel);
+      border-radius: var(--radius);
+      box-shadow: 0 8px 24px rgba(43, 40, 34, .06);
+    }
+
+    .hero-card {
+      padding: 16px;
+      display: grid;
+      gap: 14px;
+      background: #fffaf0;
+    }
+
+    .device-summary {
+      display: grid;
+      grid-template-columns: 82px 1fr;
+      gap: 14px;
+      align-items: center;
+    }
+
+    .frame-thumb {
+      height: 66px;
+      border-radius: 8px;
+      overflow: hidden;
+      background: #ddd;
+      position: relative;
+      border: 5px solid #1f211f;
+    }
+
+    .frame-thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .device-summary h3,
+    .media-card h4,
+    .calendar-card h4,
+    .setting-card h4 {
+      margin: 0;
+      font-size: 16px;
+      letter-spacing: 0;
+    }
+
+    .device-summary p,
+    .media-card p,
+    .calendar-card p,
+    .setting-card p,
+    .small-copy {
+      margin: 4px 0 0;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.45;
+    }
+
+    .quick-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .send-hero {
+      padding: 16px;
+      display: grid;
+      gap: 14px;
+      background: #fff9ed;
+      border: 2px solid rgba(38, 117, 106, .2);
+    }
+
+    .send-hero-main {
+      display: grid;
+      grid-template-columns: 1fr 118px;
+      gap: 14px;
+      align-items: center;
+    }
+
+    .send-hero h3 {
+      margin: 0;
+      font-size: 22px;
+      line-height: 1.12;
+      letter-spacing: 0;
+    }
+
+    .send-hero-preview {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 5px;
+    }
+
+    .send-hero-preview img {
+      height: 52px;
+      border-radius: 8px;
+      object-fit: cover;
+      width: 100%;
+      display: block;
+    }
+
+    .send-primary-large {
+      height: 54px;
+      border-radius: 8px;
+      background: var(--brand);
+      color: #fff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      font-size: 16px;
+      font-weight: 900;
+    }
+
+    .primary-btn,
+    .secondary-btn {
+      height: 44px;
+      border-radius: 8px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      font-weight: 800;
+      letter-spacing: 0;
+    }
+
+    .primary-btn {
+      background: var(--brand);
+      color: #fff;
+    }
+
+    .secondary-btn {
+      color: var(--ink);
+      background: #efe8dd;
+    }
+
+    .outline-btn {
+      min-height: 38px;
+      border: 1px solid var(--line);
+      background: var(--panel);
+      color: var(--ink);
+      border-radius: 8px;
+      padding: 0 12px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      font-weight: 800;
+    }
+
+    .stack {
+      display: grid;
+      gap: 10px;
+    }
+
+    .calendar-card {
+      padding: 13px;
+      display: grid;
+      gap: 10px;
+    }
+
+    .event-row {
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      align-items: center;
+      gap: 10px;
+      padding: 10px;
+      border-radius: 8px;
+      background: #f8f5ee;
+    }
+
+    .member-dot {
+      width: 10px;
+      height: 34px;
+      border-radius: 999px;
+      background: var(--green);
+    }
+
+    .member-dot.coral { background: var(--coral); }
+    .member-dot.blue { background: var(--blue); }
+    .member-dot.amber { background: var(--amber); }
+    .member-dot.lavender { background: var(--lavender); }
+
+    .event-row strong {
+      font-size: 13px;
+      display: block;
+      letter-spacing: 0;
+    }
+
+    .event-row span {
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .media-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    .media-card {
+      overflow: hidden;
+    }
+
+    .media-card img {
+      width: 100%;
+      height: 112px;
+      object-fit: cover;
+      display: block;
+    }
+
+    .media-card .body {
+      padding: 10px;
+    }
+
+    .capacity {
+      padding: 14px;
+      display: grid;
+      gap: 10px;
+    }
+
+    .progress {
+      height: 8px;
+      border-radius: 999px;
+      background: #ece6dc;
+      overflow: hidden;
+    }
+
+    .progress > span {
+      display: block;
+      height: 100%;
+      background: var(--brand);
+      border-radius: inherit;
+    }
+
+    .style-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    .style-card {
+      min-height: 112px;
+      border-radius: 8px;
+      overflow: hidden;
+      position: relative;
+      background: #ddd;
+      color: #fff;
+      display: flex;
+      align-items: end;
+      padding: 10px;
+      border: 1px solid rgba(255,255,255,.2);
+    }
+
+    .style-card img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      z-index: 0;
+      filter: saturate(.9) contrast(.95);
+    }
+
+    .style-card::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(to top, rgba(0,0,0,.52), rgba(0,0,0,.04));
+      z-index: 1;
+    }
+
+    .style-card strong {
+      position: relative;
+      z-index: 2;
+      letter-spacing: 0;
+    }
+
+    .calendar-top {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 6px;
+      text-align: center;
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+
+    .month-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 6px;
+    }
+
+    .day {
+      height: 38px;
+      border-radius: 8px;
+      background: #f4efe6;
+      display: grid;
+      place-items: center;
+      font-size: 13px;
+      color: var(--muted);
+      position: relative;
+    }
+
+    .day.active {
+      background: var(--brand);
+      color: #fff;
+      font-weight: 900;
+    }
+
+    .day.has::after {
+      content: "";
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: var(--brand-2);
+      position: absolute;
+      bottom: 5px;
+    }
+
+    .task-card {
+      padding: 12px;
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .check {
+      width: 26px;
+      height: 26px;
+      border-radius: 8px;
+      border: 2px solid #ccd2c8;
+      display: grid;
+      place-items: center;
+      color: #fff;
+      background: #fff;
+    }
+
+    .check.done {
+      border-color: var(--good);
+      background: var(--good);
+    }
+
+    .avatar-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .avatar {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      color: #fff;
+      font-size: 11px;
+      font-weight: 900;
+      background: var(--green);
+    }
+
+    .avatar.coral { background: var(--coral); }
+    .avatar.blue { background: var(--blue); }
+    .avatar.amber { background: var(--amber); color: #32220c; }
+
+    .setting-card {
+      padding: 14px;
+      display: grid;
+      gap: 12px;
+    }
+
+    .setting-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 11px 0;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .setting-row:last-child { border-bottom: 0; padding-bottom: 0; }
+
+    .tiny-toggle {
+      width: 44px;
+      height: 26px;
+      border-radius: 999px;
+      padding: 3px;
+      background: #d8d0c4;
+      position: relative;
+    }
+
+    .tiny-toggle::after {
+      content: "";
+      display: block;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #fff;
+      box-shadow: 0 2px 6px rgba(0,0,0,.15);
+    }
+
+    .tiny-toggle.on {
+      background: var(--brand);
+    }
+
+    .tiny-toggle.on::after {
+      transform: translateX(18px);
+    }
+
+    .upload-panel {
+      padding: 16px;
+      border: 1px dashed #cbbfae;
+      border-radius: 8px;
+      display: grid;
+      place-items: center;
+      text-align: center;
+      min-height: 120px;
+      background: #fffaf1;
+    }
+
+    .upload-panel i {
+      color: var(--brand);
+      width: 30px;
+      height: 30px;
+      margin-bottom: 8px;
+    }
+
+    .flow-stepper {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+
+    .flow-step {
+      min-height: 56px;
+      border-radius: 8px;
+      background: #eee8dd;
+      color: var(--muted);
+      display: grid;
+      place-items: center;
+      text-align: center;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 6px;
+    }
+
+    .flow-step b {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      background: #d9d1c4;
+      color: var(--muted);
+      margin-bottom: 3px;
+      font-size: 11px;
+    }
+
+    .flow-step.active {
+      background: #e5f1ec;
+      color: var(--brand);
+    }
+
+    .flow-step.active b {
+      background: var(--brand);
+      color: #fff;
+    }
+
+    .send-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .pick-card {
+      height: 94px;
+      border-radius: 8px;
+      overflow: hidden;
+      position: relative;
+      border: 2px solid transparent;
+      background: #eee8dd;
+    }
+
+    .pick-card img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .pick-card.selected {
+      border-color: var(--brand);
+    }
+
+    .pick-card .badge {
+      position: absolute;
+      top: 6px;
+      right: 6px;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      color: #fff;
+      background: var(--brand);
+      box-shadow: 0 2px 8px rgba(0,0,0,.2);
+    }
+
+    .target-card {
+      padding: 13px;
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      gap: 12px;
+      align-items: center;
+      border: 2px solid transparent;
+    }
+
+    .target-card.selected {
+      border-color: var(--brand);
+      background: #f3faf5;
+    }
+
+    .target-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 8px;
+      background: #eee8dd;
+      display: grid;
+      place-items: center;
+      color: var(--brand);
+    }
+
+    .target-icon i {
+      width: 23px;
+      height: 23px;
+    }
+
+    .form-field {
+      display: grid;
+      gap: 7px;
+    }
+
+    .form-field label {
+      font-size: 13px;
+      font-weight: 900;
+    }
+
+    .form-field textarea,
+    .form-field input {
+      width: 100%;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      background: #fffdf8;
+      padding: 12px;
+      color: var(--ink);
+      resize: none;
+      outline: none;
+    }
+
+    .preview-hero {
+      height: 210px;
+      border-radius: 8px;
+      overflow: hidden;
+      position: relative;
+      background: #ddd;
+    }
+
+    .preview-hero img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .preview-hero .crop-box {
+      position: absolute;
+      inset: 24px 34px;
+      border: 2px solid rgba(255,255,255,.9);
+      box-shadow: 0 0 0 999px rgba(0,0,0,.22);
+      border-radius: 6px;
+    }
+
+    .segmented {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 4px;
+      padding: 4px;
+      border-radius: 8px;
+      background: #eee8dd;
+    }
+
+    .segmented button {
+      height: 34px;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--muted);
+      font-weight: 800;
+      font-size: 12px;
+    }
+
+    .segmented button.active {
+      background: #fffdf8;
+      color: var(--ink);
+      box-shadow: 0 3px 10px rgba(48, 45, 39, .1);
+    }
+
+    .send-footer {
+      position: sticky;
+      bottom: -96px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      padding-top: 12px;
+      background: linear-gradient(to top, var(--paper) 80%, rgba(255,253,248,0));
+      z-index: 4;
+    }
+
+    .result-state {
+      padding: 18px;
+      text-align: center;
+      display: grid;
+      justify-items: center;
+      gap: 10px;
+    }
+
+    .result-state > i {
+      width: 42px;
+      height: 42px;
+    }
+
+    .queue-row {
+      display: grid;
+      grid-template-columns: 48px 1fr auto;
+      gap: 10px;
+      align-items: center;
+      padding: 10px;
+      border-radius: 8px;
+      background: #f8f5ee;
+    }
+
+    .queue-row img {
+      width: 48px;
+      height: 48px;
+      border-radius: 8px;
+      object-fit: cover;
+    }
+
+    .device-shell {
+      width: min(100%, 1360px);
+      display: grid;
+      gap: 18px;
+      justify-items: center;
+    }
+
+    .device-frame {
+      width: 1280px;
+      height: 800px;
+      transform: scale(var(--device-scale));
+      transform-origin: top center;
+      margin-bottom: calc(-800px * (1 - var(--device-scale)));
+      border: 18px solid #262721;
+      border-radius: 22px;
+      box-shadow: var(--shadow);
+      background: #171815;
+      overflow: hidden;
+    }
+
+    .device-screen {
+      width: 100%;
+      height: 100%;
+      background: #fbf7ee;
+      display: grid;
+      grid-template-columns: 92px 1fr;
+      overflow: hidden;
+    }
+
+    .device-nav {
+      background: #252721;
+      padding: 20px 12px;
+      display: grid;
+      align-content: start;
+      gap: 12px;
+    }
+
+    .device-nav button {
+      height: 72px;
+      border-radius: 12px;
+      display: grid;
+      place-items: center;
+      background: transparent;
+      color: #cfc7b8;
+      gap: 4px;
+      font-size: 13px;
+      font-weight: 800;
+    }
+
+    .device-nav button.active {
+      background: #f5f0e6;
+      color: #222;
+    }
+
+    .device-nav i {
+      width: 28px;
+      height: 28px;
+    }
+
+    .device-page {
+      min-width: 0;
+      height: 100%;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .device-photo {
+      height: 100%;
+      position: relative;
+      color: #fff;
+      background: #222;
+    }
+
+    .device-photo img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .photo-top {
+      position: absolute;
+      top: 28px;
+      left: 32px;
+      right: 32px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      z-index: 2;
+    }
+
+    .photo-info {
+      position: absolute;
+      left: 32px;
+      right: 32px;
+      bottom: 32px;
+      z-index: 2;
+      display: flex;
+      align-items: end;
+      justify-content: space-between;
+      gap: 24px;
+    }
+
+    .photo-info h2 {
+      margin: 0 0 8px;
+      font-size: 42px;
+      line-height: 1.05;
+      text-shadow: 0 3px 18px rgba(0,0,0,.42);
+      letter-spacing: 0;
+    }
+
+    .photo-info p {
+      margin: 0;
+      font-size: 22px;
+      text-shadow: 0 2px 12px rgba(0,0,0,.4);
+    }
+
+    .device-actions {
+      display: flex;
+      gap: 12px;
+    }
+
+    .device-action {
+      width: 66px;
+      height: 66px;
+      border-radius: 14px;
+      display: grid;
+      place-items: center;
+      color: #fff;
+      background: rgba(0,0,0,.42);
+      backdrop-filter: blur(12px);
+    }
+
+    .device-action i { width: 30px; height: 30px; }
+
+    .device-content {
+      padding: 30px 34px;
+      height: 100%;
+      overflow: hidden;
+    }
+
+    .device-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: start;
+      margin-bottom: 26px;
+    }
+
+    .device-head h2 {
+      margin: 0;
+      font-size: 44px;
+      line-height: 1;
+      letter-spacing: 0;
+    }
+
+    .device-head p {
+      margin: 8px 0 0;
+      font-size: 22px;
+      color: var(--muted);
+    }
+
+    .device-time {
+      text-align: right;
+      font-weight: 900;
+      font-size: 42px;
+    }
+
+    .device-time span {
+      display: block;
+      font-size: 20px;
+      color: var(--muted);
+      margin-top: 5px;
+    }
+
+    .mixed-layout {
+      display: grid;
+      grid-template-columns: 1.15fr .85fr;
+      gap: 24px;
+      height: 100%;
+    }
+
+    .mixed-photo {
+      border-radius: 18px;
+      overflow: hidden;
+      position: relative;
+      background: #ddd;
+    }
+
+    .mixed-photo img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .today-panel {
+      display: grid;
+      gap: 16px;
+      align-content: start;
+    }
+
+    .device-card {
+      border-radius: 16px;
+      background: #fffdf8;
+      border: 1px solid var(--line);
+      padding: 22px;
+      box-shadow: 0 8px 24px rgba(43, 40, 34, .06);
+    }
+
+    .device-card h3 {
+      margin: 0 0 12px;
+      font-size: 25px;
+      letter-spacing: 0;
+    }
+
+    .big-event {
+      display: grid;
+      grid-template-columns: 12px 1fr auto;
+      gap: 16px;
+      align-items: center;
+      padding: 18px 0;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .big-event:last-child { border-bottom: 0; }
+
+    .big-event strong {
+      font-size: 24px;
+      display: block;
+      letter-spacing: 0;
+    }
+
+    .big-event span {
+      font-size: 18px;
+      color: var(--muted);
+    }
+
+    .week-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 12px;
+      height: 560px;
+    }
+
+    .week-day {
+      background: #fffdf8;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 14px;
+      display: grid;
+      grid-template-rows: auto 1fr;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .week-day.active {
+      border: 3px solid var(--brand);
+    }
+
+    .week-day h3 {
+      margin: 0;
+      font-size: 22px;
+      letter-spacing: 0;
+    }
+
+    .event-block {
+      border-radius: 12px;
+      padding: 10px;
+      font-size: 17px;
+      font-weight: 800;
+      background: #e8f2ee;
+      color: #173d37;
+      margin-bottom: 10px;
+      line-height: 1.2;
+    }
+
+    .event-block.coral { background: #f9e0d9; color: #6a2f25; }
+    .event-block.blue { background: #dcebf5; color: #214966; }
+    .event-block.amber { background: #fff0c8; color: #5d4211; }
+
+    .device-task-list {
+      display: grid;
+      gap: 18px;
+    }
+
+    .device-task {
+      min-height: 96px;
+      border-radius: 16px;
+      background: #fffdf8;
+      border: 1px solid var(--line);
+      padding: 18px;
+      display: grid;
+      grid-template-columns: 54px 1fr auto;
+      align-items: center;
+      gap: 18px;
+    }
+
+    .device-check {
+      width: 54px;
+      height: 54px;
+      border-radius: 16px;
+      border: 3px solid #b9c1b8;
+      display: grid;
+      place-items: center;
+    }
+
+    .device-check.done {
+      background: var(--good);
+      color: #fff;
+      border-color: var(--good);
+    }
+
+    .device-task strong {
+      font-size: 26px;
+      letter-spacing: 0;
+    }
+
+    .device-task p {
+      margin: 4px 0 0;
+      color: var(--muted);
+      font-size: 19px;
+    }
+
+    .meal-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 18px;
+    }
+
+    .meal-card {
+      min-height: 165px;
+      background: #fffdf8;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 22px;
+      display: grid;
+      align-content: space-between;
+    }
+
+    .meal-card span {
+      color: var(--muted);
+      font-size: 20px;
+    }
+
+    .meal-card strong {
+      display: block;
+      margin-top: 8px;
+      font-size: 30px;
+      letter-spacing: 0;
+    }
+
+    .settings-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 18px;
+    }
+
+    .device-setting {
+      height: 160px;
+      border-radius: 16px;
+      border: 1px solid var(--line);
+      background: #fffdf8;
+      display: grid;
+      place-items: center;
+      text-align: center;
+      gap: 10px;
+      padding: 18px;
+    }
+
+    .device-setting i {
+      width: 42px;
+      height: 42px;
+      color: var(--brand);
+    }
+
+    .device-setting strong {
+      font-size: 24px;
+      letter-spacing: 0;
+    }
+
+    .modal-shade {
+      position: absolute;
+      inset: 0;
+      background: rgba(31, 30, 26, .42);
+      display: grid;
+      place-items: center;
+      z-index: 8;
+    }
+
+    .reminder-modal {
+      width: 640px;
+      border-radius: 20px;
+      background: #fffdf8;
+      padding: 34px;
+      box-shadow: 0 28px 80px rgba(0,0,0,.3);
+      text-align: center;
+    }
+
+    .reminder-modal h2 {
+      margin: 12px 0 8px;
+      font-size: 42px;
+      letter-spacing: 0;
+    }
+
+    .reminder-modal p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 22px;
+      line-height: 1.45;
+    }
+
+    .modal-actions {
+      margin-top: 28px;
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 14px;
+    }
+
+    .modal-actions button {
+      height: 70px;
+      border-radius: 14px;
+      font-size: 22px;
+      font-weight: 900;
+    }
+
+    .state-demo {
+      display: flex;
+      gap: 8px;
+      justify-content: center;
+      flex-wrap: wrap;
+      max-width: 900px;
+    }
+
+    .state-demo button {
+      height: 36px;
+      border-radius: 8px;
+      background: #fffdf8;
+      border: 1px solid var(--line);
+      padding: 0 12px;
+      font-weight: 800;
+      color: var(--ink);
+    }
+
+    @media (max-width: 900px) {
+      .topbar {
+        height: auto;
+        flex-wrap: wrap;
+        gap: 14px;
+        padding: 16px;
+      }
+      .brandmark, .demo-status { min-width: 0; }
+      .demo-status { justify-content: flex-start; flex-wrap: wrap; }
+      .main-stage { padding: 16px; }
+      .phone-shell {
+        width: min(100%, 414px);
+        height: 820px;
+      }
+      :root { --device-scale: .28; }
+    }
+  </style>
+</head>
+<body>
+  <div class="workspace">
+    <header class="topbar">
+      <div class="brandmark">
+        <div class="mark"><i data-lucide="frame"></i></div>
+        <div>
+          <h1>AI 智能相框原型</h1>
+          <p>Frameo 影像体验 + Skylight 家庭日历</p>
+        </div>
+      </div>
+
+      <div class="surface-switch" aria-label="端侧切换">
+        <button class="active" data-surface="app"><i data-lucide="smartphone"></i>App 端</button>
+        <button data-surface="device"><i data-lucide="monitor"></i>设备端</button>
+      </div>
+
+      <div class="demo-status">
+        <span class="pill good"><i data-lucide="wifi"></i>相框在线</span>
+        <span class="pill"><i data-lucide="refresh-cw"></i>刚刚同步</span>
+      </div>
+    </header>
+
+    <main class="main-stage">
+      <section id="appSurface" class="phone-shell" aria-label="App 端原型">
+        <div class="phone-screen">
+          <header class="app-header">
+            <div class="status-row">
+              <span>9:41</span>
+              <span>5G  82%</span>
+            </div>
+            <div class="header-title-row">
+              <div>
+                <h2 id="appTitle">首页</h2>
+                <p class="small-copy" id="appSubtitle">爸妈家 · 2 台相框 · 今日 4 件事</p>
+              </div>
+              <button class="icon-btn" title="通知"><i data-lucide="bell"></i></button>
+            </div>
+          </header>
+
+          <section class="app-content" id="appContent"></section>
+
+          <nav class="app-tabbar" aria-label="App 底部导航">
+            <button class="tab-btn active" data-tab="home"><i data-lucide="home"></i><span>首页</span></button>
+            <button class="tab-btn" data-tab="album"><i data-lucide="images"></i><span>相册</span></button>
+            <button class="tab-btn primary-tab" data-tab="send"><i data-lucide="send"></i><span>传图</span></button>
+            <button class="tab-btn" data-tab="calendar"><i data-lucide="calendar-days"></i><span>日历</span></button>
+            <button class="tab-btn" data-tab="me"><i data-lucide="user"></i><span>我的</span></button>
+          </nav>
+        </div>
+      </section>
+
+      <section id="deviceSurface" class="device-shell hidden" aria-label="设备端原型">
+        <div class="device-frame">
+          <div class="device-screen">
+            <nav class="device-nav" aria-label="设备导航">
+              <button class="active" data-device-page="photo"><i data-lucide="image"></i><span>照片</span></button>
+              <button data-device-page="mixed"><i data-lucide="layout-dashboard"></i><span>混合</span></button>
+              <button data-device-page="calendar"><i data-lucide="calendar-days"></i><span>日历</span></button>
+              <button data-device-page="tasks"><i data-lucide="list-checks"></i><span>任务</span></button>
+              <button data-device-page="meals"><i data-lucide="utensils"></i><span>餐食</span></button>
+              <button data-device-page="settings"><i data-lucide="settings"></i><span>设置</span></button>
+            </nav>
+            <section class="device-page" id="deviceContent"></section>
+          </div>
+        </div>
+        <div class="state-demo" aria-label="设备状态演示">
+          <button data-state="normal">正常</button>
+          <button data-state="offline">离线状态</button>
+          <button data-state="syncfail">同步失败</button>
+          <button data-state="reminder">日程提醒</button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const photos = [
+      "https://images.unsplash.com/photo-1502086223501-7ea6ecd79368?auto=format&fit=crop&w=1000&q=80",
+      "https://images.unsplash.com/photo-1511895426328-dc8714191300?auto=format&fit=crop&w=1000&q=80",
+      "https://images.unsplash.com/photo-1542038784456-1ea8e935640e?auto=format&fit=crop&w=1000&q=80",
+      "https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=1000&q=80",
+      "https://images.unsplash.com/photo-1519689680058-324335c77eba?auto=format&fit=crop&w=1000&q=80",
+      "https://images.unsplash.com/photo-1529156069898-49953e39b3ac?auto=format&fit=crop&w=1000&q=80"
+    ];
+
+    const events = [
+      { title: "妈妈复诊提醒", time: "09:30", meta: "市人民医院 · 重要", color: "coral", owner: "妈" },
+      { title: "和爸妈视频通话", time: "19:30", meta: "家庭群 · 相框提醒", color: "green", owner: "全家" },
+      { title: "小满生日", time: "全天", meta: "生日相册自动播放", color: "blue", owner: "小满" }
+    ];
+
+    const tasks = [
+      { title: "量血压并记录", meta: "爸爸 · 每天 08:00", done: true, owner: "爸", color: "blue" },
+      { title: "整理客厅相框照片", meta: "妈妈 · 今天", done: false, owner: "妈", color: "coral" },
+      { title: "准备复诊资料", meta: "全家 · 明天前", done: false, owner: "家", color: "green" }
+    ];
+
+    const appMeta = {
+      home: ["首页", "爸妈家 · 2 台相框 · 今日 4 件事"],
+      send: ["发送照片", "选择照片 · 发送到相框/云相册"],
+      album: ["相册", "家庭照片、云同步与 AI 作品"],
+      calendar: ["家庭日历", "共享日历 · 4 位成员 · 已同步相框"],
+      ai: ["AI 创作", "剩余 18 次生成 · 10 个风格"],
+      device: ["设备", "爸妈家的相框 · 在线"],
+      me: ["我的", "设备、会员与家庭设置"]
+    };
+
+    let appTab = "home";
+    let sendStep = 1;
+    let sendResult = "ready";
+    let devicePage = "photo";
+    let deviceState = "normal";
+
+    function icon(name) {
+      return `<i data-lucide="${name}"></i>`;
+    }
+
+    function statusPill(type, text, iconName) {
+      return `<span class="pill ${type || ""}">${icon(iconName || "circle")} ${text}</span>`;
+    }
+
+    function renderHome() {
+      return `
+        <div class="send-hero card">
+          <div class="send-hero-main">
+            <div>
+              <h3>给爸妈发送新照片</h3>
+              <p class="small-copy">5 步内完成选择、编辑、同步，相框在线时约 30 秒展示。</p>
+            </div>
+            <div class="send-hero-preview">
+              ${photos.slice(0,4).map(p => `<img src="${p}" alt="待发送预览">`).join("")}
+            </div>
+          </div>
+          <button class="send-primary-large" data-go="send">${icon("send")}开始传图</button>
+        </div>
+
+        <div class="hero-card card">
+          <div class="device-summary">
+            <div class="frame-thumb"><img src="${photos[0]}" alt="相框当前照片"></div>
+            <div>
+              <h3>爸妈家的相框</h3>
+              <p>在线 · 刚刚同步 12 张新照片 · 今日 3 条提醒</p>
+              <div style="margin-top:8px">${statusPill("good", "播放中", "play-circle")}</div>
+            </div>
+          </div>
+          <div class="quick-actions">
+            <button class="secondary-btn" data-go="calendar">${icon("calendar-plus")}新增日程</button>
+            <button class="secondary-btn" data-go="album">${icon("sparkles")}AI 作品</button>
+          </div>
+        </div>
+
+        <div class="section-title"><h3>今日日程</h3><button data-go="calendar">查看全部</button></div>
+        <div class="stack">
+          ${events.map(e => `
+            <div class="event-row card">
+              <span class="member-dot ${e.color}"></span>
+              <div><strong>${e.title}</strong><span>${e.meta}</span></div>
+              <b>${e.time}</b>
+            </div>
+          `).join("")}
+        </div>
+
+        <div class="section-title"><h3>最近同步</h3><button data-go="album">管理</button></div>
+        <div class="media-grid">
+          ${photos.slice(0,4).map((p, i) => `
+            <article class="media-card card">
+              <img src="${p}" alt="最近照片 ${i + 1}">
+              <div class="body">
+                <h4>${["春节团圆", "公园散步", "AI 水彩", "生日合照"][i]}</h4>
+                <p>${i === 2 ? "AI 作品 · 已发送" : "已同步到相框"}</p>
+              </div>
+            </article>
+          `).join("")}
+        </div>
+      `;
+    }
+
+    function flowStepper() {
+      return `
+        <div class="flow-stepper">
+          ${[
+            ["选择", "image-plus"],
+            ["目标", "monitor"],
+            ["编辑", "crop"],
+            ["发送", "cloud-upload"]
+          ].map((item, index) => `
+            <button class="flow-step ${sendStep === index + 1 ? "active" : ""}" data-send-step="${index + 1}">
+              <b>${index + 1}</b>${item[0]}
+            </button>
+          `).join("")}
+        </div>
+      `;
+    }
+
+    function sendFooter(prev, next, nextLabel = "下一步") {
+      return `
+        <div class="send-footer">
+          <button class="secondary-btn" data-send-step="${prev}">${icon("chevron-left")}上一步</button>
+          <button class="primary-btn" data-send-step="${next}">${nextLabel}${icon("chevron-right")}</button>
+        </div>
+      `;
+    }
+
+    function renderSendFlow() {
+      const selected = [0, 1, 2, 4, 5];
+      if (sendStep === 1) {
+        return `
+          ${flowStepper()}
+          <div class="hero-card card">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:12px">
+              <div>
+                <h3>从手机相册选择</h3>
+                <p>已选择 5 张照片，其中 1 张将作为视频封面演示。</p>
+              </div>
+              ${statusPill("good", "相册权限已开启", "shield-check")}
+            </div>
+          </div>
+
+          <div class="section-title"><h3>最近照片</h3><button>筛选视频</button></div>
+          <div class="send-grid">
+            ${photos.map((p, i) => `
+              <button class="pick-card ${selected.includes(i) ? "selected" : ""}">
+                <img src="${p}" alt="待发送照片 ${i + 1}">
+                ${selected.includes(i) ? `<span class="badge">${icon("check")}</span>` : ""}
+              </button>
+            `).join("")}
+          </div>
+
+          <div class="section-title"><h3>空状态/禁用态</h3></div>
+          <div class="upload-panel">
+            ${icon("image-off")}
+            <strong>未授权相册时显示这里</strong>
+            <p class="small-copy">按钮置灰，引导用户到系统设置开启照片权限。</p>
+          </div>
+
+          <div class="send-footer" style="grid-template-columns:1fr">
+            <button class="primary-btn" data-send-step="2">继续：已选 5 项${icon("chevron-right")}</button>
+          </div>
+        `;
+      }
+
+      if (sendStep === 2) {
+        return `
+          ${flowStepper()}
+          <div class="section-title"><h3>发送到相框</h3><button>管理设备</button></div>
+          <div class="stack">
+            <button class="target-card card selected">
+              <span class="target-icon">${icon("monitor")}</span>
+              <div><h4>爸妈家的相框</h4><p>在线 · 客厅 · 预计 30 秒内展示</p></div>
+              ${statusPill("good", "已选", "check")}
+            </button>
+            <button class="target-card card">
+              <span class="target-icon">${icon("monitor-off")}</span>
+              <div><h4>卧室相框</h4><p>离线 · 发送后进入待同步队列</p></div>
+              ${statusPill("warn", "离线", "wifi-off")}
+            </button>
+          </div>
+
+          <div class="section-title"><h3>同时保存到</h3></div>
+          <div class="stack">
+            <button class="target-card card selected">
+              <span class="target-icon">${icon("folder")}</span>
+              <div><h4>家庭云相册 / 爸妈日常</h4><p>原图备份开启 · 家庭成员可见</p></div>
+              ${statusPill("good", "同步", "cloud")}
+            </button>
+          </div>
+          ${sendFooter(1, 3)}
+        `;
+      }
+
+      if (sendStep === 3) {
+        return `
+          ${flowStepper()}
+          <div class="preview-hero">
+            <img src="${photos[1]}" alt="裁剪预览">
+            <span class="crop-box"></span>
+          </div>
+
+          <div class="section-title"><h3>展示方式</h3><button>重置</button></div>
+          <div class="segmented">
+            <button>完整显示</button>
+            <button class="active">智能裁剪</button>
+            <button>填满屏幕</button>
+          </div>
+
+          <div class="section-title"><h3>照片字幕</h3></div>
+          <div class="form-field">
+            <label for="caption">发送到相框时展示</label>
+            <textarea id="caption" rows="3">今天带孩子去公园，阳光很好。爸妈下次一起去。</textarea>
+          </div>
+
+          <div class="section-title"><h3>发送设置</h3></div>
+          <div class="setting-card card">
+            <div class="setting-row"><div><h4>到达后提醒长辈</h4><p>相框右上角显示“收到新照片”</p></div><span class="tiny-toggle on"></span></div>
+            <div class="setting-row"><div><h4>作为本周精选</h4><p>优先进入轮播队列</p></div><span class="tiny-toggle on"></span></div>
+            <div class="setting-row"><div><h4>保留原图到云端</h4><p>消耗约 26MB 云空间</p></div><span class="tiny-toggle on"></span></div>
+          </div>
+          ${sendFooter(2, 4, "进入发送")}
+        `;
+      }
+
+      const resultViews = {
+        ready: `
+          <div class="calendar-card card">
+            <div class="queue-row"><img src="${photos[0]}" alt=""><div><strong>公园散步 01.jpg</strong><p class="small-copy">待上传 · 4.8MB</p></div>${statusPill("", "待发送", "clock")}</div>
+            <div class="queue-row"><img src="${photos[1]}" alt=""><div><strong>生日合照 02.jpg</strong><p class="small-copy">待上传 · 5.1MB</p></div>${statusPill("", "待发送", "clock")}</div>
+            <div class="queue-row"><img src="${photos[2]}" alt=""><div><strong>视频片段.mp4</strong><p class="small-copy">15 秒 · 会员可发 2 分钟</p></div>${statusPill("warn", "需转码", "film")}</div>
+          </div>
+          <div class="send-footer">
+            <button class="secondary-btn" data-send-step="3">${icon("chevron-left")}上一步</button>
+            <button class="primary-btn" data-send-result="loading">${icon("cloud-upload")}开始发送</button>
+          </div>
+        `,
+        loading: `
+          <div class="result-state card">
+            ${icon("loader")}
+            <h3 style="margin:0">正在上传并同步</h3>
+            <p class="small-copy">3 / 5 已上传 · 正在转码视频 · 相框保持在线</p>
+            <div class="progress" style="width:100%"><span style="width:68%"></span></div>
+          </div>
+          <div class="send-footer">
+            <button class="secondary-btn" data-send-result="offline">${icon("wifi-off")}模拟离线</button>
+            <button class="primary-btn" data-send-result="success">${icon("check")}完成发送</button>
+          </div>
+        `,
+        success: `
+          <div class="result-state card">
+            ${icon("check-circle")}
+            <h3 style="margin:0">已发送到爸妈家的相框</h3>
+            <p class="small-copy">5 项内容已保存到云相册，其中 3 张已在相框轮播队列中。</p>
+            ${statusPill("good", "相框已收到新照片提醒", "monitor")}
+          </div>
+          <div class="calendar-card card">
+            <div class="event-row"><span class="member-dot green"></span><div><strong>相框端反馈</strong><span>预计 30 秒内展示 · 长辈可点赞/隐藏</span></div>${statusPill("good", "已同步", "check")}</div>
+          </div>
+          <div class="send-footer">
+            <button class="secondary-btn" data-go="home">${icon("home")}回首页</button>
+            <button class="primary-btn" data-go="device">${icon("monitor-dot")}查看相框</button>
+          </div>
+        `,
+        fail: `
+          <div class="result-state card">
+            ${icon("triangle-alert")}
+            <h3 style="margin:0">2 张照片上传失败</h3>
+            <p class="small-copy">网络中断或格式异常。已成功的内容不会重复上传。</p>
+            ${statusPill("bad", "失败项可重试", "refresh-cw")}
+          </div>
+          <div class="send-footer">
+            <button class="secondary-btn" data-send-step="3">${icon("pencil")}返回编辑</button>
+            <button class="primary-btn" data-send-result="loading">${icon("refresh-cw")}重试失败项</button>
+          </div>
+        `,
+        offline: `
+          <div class="result-state card">
+            ${icon("wifi-off")}
+            <h3 style="margin:0">相框离线，已加入待同步</h3>
+            <p class="small-copy">照片已保存到云端。相框重新联网后会自动下载并提醒长辈。</p>
+            ${statusPill("warn", "待同步 5 项", "clock")}
+          </div>
+          <div class="calendar-card card">
+            <div class="event-row"><span class="member-dot amber"></span><div><strong>卧室相框</strong><span>最后在线：今天 07:42 · 自动重试中</span></div>${statusPill("warn", "离线", "wifi-off")}</div>
+          </div>
+          <div class="send-footer">
+            <button class="secondary-btn" data-send-result="fail">${icon("triangle-alert")}模拟失败</button>
+            <button class="primary-btn" data-go="device">${icon("monitor-dot")}查看队列</button>
+          </div>
+        `
+      };
+
+      return `
+        ${flowStepper()}
+        <div class="hero-card card">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:12px">
+            <div>
+              <h3>确认发送</h3>
+              <p>5 项内容 · 发送到 1 台在线相框 · 同步到家庭云相册。</p>
+            </div>
+            ${statusPill(sendResult === "success" ? "good" : sendResult === "offline" ? "warn" : "", sendResult === "success" ? "完成" : sendResult === "offline" ? "待同步" : "待发送", sendResult === "success" ? "check" : "send")}
+          </div>
+        </div>
+        ${resultViews[sendResult] || resultViews.ready}
+      `;
+    }
+
+    function renderAlbum() {
+      return `
+        <div class="capacity card">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <div><h3 style="margin:0;font-size:17px">家庭云空间</h3><p class="small-copy">已用 8.6GB / 50GB · 原图备份开启</p></div>
+            ${statusPill("good", "正常", "cloud")}
+          </div>
+          <div class="progress"><span style="width: 34%"></span></div>
+        </div>
+
+        <div class="section-title"><h3>AI 作品</h3><button>生成新作品</button></div>
+        <div class="hero-card card">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:14px">
+            <div>
+              <h3>照片风格化</h3>
+              <p>把家庭照片生成水彩、绘本、胶片等相框作品。</p>
+            </div>
+            <button class="outline-btn" data-go="ai">${icon("sparkles")}进入</button>
+          </div>
+        </div>
+
+        <div class="section-title"><h3>家庭相册</h3><button>${icon("plus")} 新建</button></div>
+        <div class="media-grid">
+          ${["孩子成长", "爸妈日常", "旅行精选", "AI 作品"].map((name, i) => `
+            <article class="media-card card">
+              <img src="${photos[i + 1]}" alt="${name}">
+              <div class="body">
+                <h4>${name}</h4>
+                <p>${[356, 214, 128, 36][i]} 张 · ${i === 3 ? "会员风格" : "自动同步"}</p>
+              </div>
+            </article>
+          `).join("")}
+        </div>
+
+        <div class="section-title"><h3>同步状态</h3><button>重试</button></div>
+        <div class="calendar-card card">
+          <div class="event-row">
+            <span class="member-dot green"></span>
+            <div><strong>爸妈家的相框</strong><span>1,024 张已同步 · 12 张待下载</span></div>
+            ${statusPill("warn", "同步中", "refresh-cw")}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderCalendar() {
+      const days = Array.from({ length: 35 }, (_, i) => i + 1);
+      return `
+        <div class="calendar-card card">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
+            <div>
+              <h4>2026 年 7 月</h4>
+              <p>成员颜色已同步到相框</p>
+            </div>
+            <button class="outline-btn">${icon("calendar-plus")}新建</button>
+          </div>
+          <div class="avatar-row" style="margin-bottom:12px">
+            <span class="avatar blue">爸</span><span class="avatar coral">妈</span><span class="avatar">我</span><span class="avatar amber">满</span>
+          </div>
+          <div class="calendar-top">${["一","二","三","四","五","六","日"].map(d => `<span>${d}</span>`).join("")}</div>
+          <div class="month-grid">
+            ${days.map(d => `<div class="day ${d === 7 ? "active" : ""} ${[3,7,12,19,25].includes(d) ? "has" : ""}">${d}</div>`).join("")}
+          </div>
+        </div>
+
+        <div class="section-title"><h3>7 月 7 日</h3><button>同步日历</button></div>
+        <div class="stack">
+          ${events.map(e => `
+            <div class="event-row card">
+              <span class="member-dot ${e.color}"></span>
+              <div><strong>${e.title}</strong><span>${e.meta}</span></div>
+              <b>${e.time}</b>
+            </div>
+          `).join("")}
+        </div>
+
+        <div class="section-title"><h3>家庭组织</h3><button>AI 导入</button></div>
+        <div class="stack">
+          <div class="task-card card"><span class="check done">${icon("check")}</span><div><b>任务/家务</b><p class="small-copy">3 项今日任务 · 1 项已完成</p></div>${statusPill("", "相框可见", "monitor")}</div>
+          <div class="task-card card"><span class="check">${icon("utensils")}</span><div><b>今日餐食</b><p class="small-copy">晚餐：番茄牛腩汤 · 已同步</p></div>${statusPill("good", "正常", "check-circle")}</div>
+        </div>
+      `;
+    }
+
+    function renderAI() {
+      return `
+        <div class="hero-card card">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:14px">
+            <div>
+              <h3>把普通照片变成相框作品</h3>
+              <p>选择照片，生成油画、水彩、绘本等风格图。</p>
+            </div>
+            <button class="primary-btn" style="width:108px">${icon("sparkles")}生成</button>
+          </div>
+          <div class="progress"><span style="width: 72%"></span></div>
+          <p class="small-copy">本月剩余 18 次 · 生成失败自动返还</p>
+        </div>
+
+        <div class="section-title"><h3>推荐风格</h3><button>全部</button></div>
+        <div class="style-grid">
+          ${[
+            ["水彩绘本", photos[4]],
+            ["复古胶片", photos[3]],
+            ["新年插画", photos[1]],
+            ["油画肖像", photos[5]]
+          ].map(item => `
+            <button class="style-card">
+              <img src="${item[1]}" alt="${item[0]}">
+              <strong>${item[0]}</strong>
+            </button>
+          `).join("")}
+        </div>
+
+        <div class="section-title"><h3>生成中</h3><button>查看历史</button></div>
+        <div class="calendar-card card">
+          <div class="event-row">
+            <span class="member-dot amber"></span>
+            <div><strong>春节全家福 · 水彩风</strong><span>预计 18 秒后完成</span></div>
+            ${statusPill("warn", "排队中", "loader")}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderDeviceApp() {
+      return `
+        <div class="hero-card card">
+          <div class="device-summary">
+            <div class="frame-thumb"><img src="${photos[2]}" alt="设备预览"></div>
+            <div>
+              <h3>爸妈家的相框</h3>
+              <p>在线 · 电源正常 · 本地空间 62%</p>
+              <div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap">${statusPill("good", "在线", "wifi")}${statusPill("", "固件最新", "shield-check")}</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="section-title"><h3>远程设置</h3><button>全部设置</button></div>
+        <div class="setting-card card">
+          <div class="setting-row"><div><h4>照片播放间隔</h4><p>30 秒 · 随机播放</p></div><b>修改</b></div>
+          <div class="setting-row"><div><h4>睡眠计划</h4><p>22:30 - 07:00 自动熄屏</p></div><span class="tiny-toggle on"></span></div>
+          <div class="setting-row"><div><h4>家庭日历展示</h4><p>混合模式显示今日重点</p></div><span class="tiny-toggle on"></span></div>
+        </div>
+
+        <div class="section-title"><h3>异常与同步</h3><button>诊断</button></div>
+        <div class="calendar-card card">
+          <div class="event-row">
+            <span class="member-dot amber"></span>
+            <div><strong>12 张照片待下载</strong><span>网络较慢，已自动排队</span></div>
+            ${statusPill("warn", "同步中", "refresh-cw")}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderMe() {
+      return `
+        <div class="hero-card card">
+          <div style="display:flex;align-items:center;gap:12px">
+            <span class="avatar" style="width:54px;height:54px;font-size:18px">梁</span>
+            <div>
+              <h3>梁小姐</h3>
+              <p>家庭拥有者 · 管理 2 台相框</p>
+            </div>
+          </div>
+          <button class="secondary-btn">${icon("crown")}家庭年度会员 · 2027-07-06 到期</button>
+        </div>
+        <div class="section-title"><h3>设备管理</h3><button data-go="device">进入</button></div>
+        <div class="hero-card card">
+          <div class="device-summary">
+            <div class="frame-thumb"><img src="${photos[2]}" alt="设备预览"></div>
+            <div>
+              <h3>爸妈家的相框</h3>
+              <p>在线 · 本地空间 62% · 12 张照片待下载</p>
+              <div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap">${statusPill("good", "在线", "wifi")}${statusPill("warn", "同步中", "refresh-cw")}</div>
+            </div>
+          </div>
+          <button class="secondary-btn" data-go="device">${icon("settings")}远程设置与亲友管理</button>
+        </div>
+        <div class="section-title"><h3>账号与服务</h3></div>
+        <div class="setting-card card">
+          <div class="setting-row"><div><h4>会员与云空间</h4><p>50GB · AI 生成 18 次</p></div>${icon("chevron-right")}</div>
+          <div class="setting-row"><div><h4>家庭成员</h4><p>4 位成员 · 2 位管理员</p></div>${icon("chevron-right")}</div>
+          <div class="setting-row"><div><h4>隐私与安全</h4><p>日程权限、AI 数据保存周期</p></div>${icon("chevron-right")}</div>
+          <div class="setting-row"><div><h4>帮助与反馈</h4><p>设备诊断、售后支持</p></div>${icon("chevron-right")}</div>
+        </div>
+      `;
+    }
+
+    function renderApp() {
+      const meta = appMeta[appTab];
+      document.getElementById("appTitle").textContent = meta[0];
+      document.getElementById("appSubtitle").textContent = meta[1];
+      const renderers = {
+        home: renderHome,
+        send: renderSendFlow,
+        album: renderAlbum,
+        calendar: renderCalendar,
+        ai: renderAI,
+        device: renderDeviceApp,
+        me: renderMe
+      };
+      document.getElementById("appContent").innerHTML = renderers[appTab]();
+      bindAppContent();
+      window.lucide && lucide.createIcons();
+    }
+
+    function navTabFor(tab) {
+      if (tab === "ai") return "album";
+      if (tab === "device") return "me";
+      return tab;
+    }
+
+    function syncTabbar() {
+      const activeTab = navTabFor(appTab);
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === activeTab));
+    }
+
+    function renderPhotoDevice() {
+      const statePill = deviceState === "offline"
+        ? `<span class="pill bad">${icon("wifi-off")}离线 · 播放本地缓存</span>`
+        : deviceState === "syncfail"
+          ? `<span class="pill warn">${icon("cloud-off")}部分内容未同步</span>`
+          : `<span class="pill good">${icon("wifi")}在线 · 刚刚同步</span>`;
+      return `
+        <div class="device-photo">
+          <img src="${photos[0]}" alt="家庭照片">
+          <div class="photo-top">${statePill}<span class="pill">${icon("calendar-days")}今晚 19:30 视频通话</span></div>
+          <div class="photo-info">
+            <div>
+              <h2>周末公园散步</h2>
+              <p>梁小姐发送 · “天气很好，爸妈下次一起来。”</p>
+            </div>
+            <div class="device-actions">
+              <button class="device-action" title="喜欢">${icon("heart")}</button>
+              <button class="device-action" title="隐藏">${icon("eye-off")}</button>
+              <button class="device-action" title="下一张">${icon("skip-forward")}</button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderMixedDevice() {
+      return `
+        <div class="device-content">
+          <div class="mixed-layout">
+            <div class="mixed-photo"><img src="${photos[1]}" alt="混合模式照片"></div>
+            <div class="today-panel">
+              <div class="device-head" style="margin:0">
+                <div><h2>7月7日</h2><p>星期二 · 上海 29℃</p></div>
+              </div>
+              <div class="device-card">
+                <h3>下一条提醒</h3>
+                <div class="big-event"><span class="member-dot coral"></span><div><strong>妈妈复诊提醒</strong><span>09:30 · 市人民医院</span></div><b>重要</b></div>
+              </div>
+              <div class="device-card">
+                <h3>今日任务</h3>
+                <div class="big-event"><span class="member-dot blue"></span><div><strong>量血压并记录</strong><span>爸爸 · 已完成</span></div>${icon("check-circle")}</div>
+                <div class="big-event"><span class="member-dot green"></span><div><strong>准备复诊资料</strong><span>全家 · 明天前</span></div>${icon("circle")}</div>
+              </div>
+              <div class="device-card">
+                <h3>今天吃什么</h3>
+                <p style="font-size:24px;margin:0;color:var(--ink)">晚餐 · 番茄牛腩汤 / 清炒时蔬</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderCalendarDevice() {
+      return `
+        <div class="device-content">
+          <div class="device-head">
+            <div><h2>家庭日历</h2><p>今日 3 条日程 · 4 位成员</p></div>
+            <div class="device-time">09:41<span>上海 29℃ · 多云</span></div>
+          </div>
+          <div class="week-grid">
+            ${["一 6","二 7","三 8","四 9","五 10","六 11","日 12"].map((d, i) => `
+              <div class="week-day ${i === 1 ? "active" : ""}">
+                <h3>${d}</h3>
+                <div>
+                  ${i === 1 ? `
+                    <div class="event-block coral">09:30<br>复诊</div>
+                    <div class="event-block blue">全天<br>生日</div>
+                    <div class="event-block">19:30<br>视频通话</div>
+                  ` : i === 3 ? `<div class="event-block amber">18:00<br>家庭聚餐</div>` : i === 5 ? `<div class="event-block">10:00<br>公园散步</div>` : ""}
+                </div>
+              </div>
+            `).join("")}
+          </div>
+        </div>
+        ${deviceState === "syncfail" ? `<div class="modal-shade"><div class="reminder-modal"><i data-lucide="cloud-off" style="width:58px;height:58px;color:var(--warn)"></i><h2>部分日历未同步</h2><p>第三方日历授权可能已过期。当前显示上次同步内容。</p><div class="modal-actions"><button class="secondary-btn">稍后</button><button class="primary-btn" style="grid-column:span 2">在 App 中处理</button></div></div></div>` : ""}
+      `;
+    }
+
+    function renderTasksDevice() {
+      return `
+        <div class="device-content">
+          <div class="device-head">
+            <div><h2>今日任务</h2><p>3 项任务 · 1 项已完成 · 完成可获得星星</p></div>
+            <div class="device-time">9:41<span>同步正常</span></div>
+          </div>
+          <div class="device-task-list">
+            ${tasks.map(t => `
+              <div class="device-task">
+                <span class="device-check ${t.done ? "done" : ""}">${t.done ? icon("check") : ""}</span>
+                <div><strong>${t.title}</strong><p>${t.meta}</p></div>
+                <span class="avatar ${t.color}">${t.owner}</span>
+              </div>
+            `).join("")}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderMealsDevice() {
+      return `
+        <div class="device-content">
+          <div class="device-head">
+            <div><h2>餐食计划</h2><p>本周计划已同步 · 今日晚餐已加入购物清单</p></div>
+            <div class="device-time">周二<span>7月7日</span></div>
+          </div>
+          <div class="meal-grid">
+            <div class="meal-card"><span>早餐</span><strong>燕麦粥<br>水煮蛋</strong><p class="small-copy">清淡 · 低糖</p></div>
+            <div class="meal-card"><span>午餐</span><strong>香菇鸡肉饭<br>冬瓜汤</strong><p class="small-copy">已备菜</p></div>
+            <div class="meal-card"><span>晚餐</span><strong>番茄牛腩汤<br>清炒时蔬</strong><p class="small-copy">购物清单 4 项</p></div>
+            <div class="meal-card"><span>加餐</span><strong>酸奶<br>蓝莓</strong><p class="small-copy">18:00 前</p></div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderSettingsDevice() {
+      return `
+        <div class="device-content">
+          <div class="device-head">
+            <div><h2>设置</h2><p>大按钮 · 适合触控 · 管理员锁定已开启</p></div>
+            <div class="device-time">在线<span>Wi-Fi 正常</span></div>
+          </div>
+          <div class="settings-grid">
+            ${[
+              ["wifi", "Wi-Fi", "已连接 Family_5G"],
+              ["sun", "亮度", "自动亮度"],
+              ["volume-2", "声音", "40%"],
+              ["moon", "睡眠计划", "22:30 - 07:00"],
+              ["shield", "隐私模式", "提醒备注隐藏"],
+              ["hard-drive", "存储", "已用 62%"]
+            ].map(s => `
+              <button class="device-setting">
+                ${icon(s[0])}<strong>${s[1]}</strong><span>${s[2]}</span>
+              </button>
+            `).join("")}
+          </div>
+        </div>
+      `;
+    }
+
+    function reminderOverlay() {
+      return `
+        <div class="modal-shade">
+          <div class="reminder-modal">
+            <i data-lucide="calendar-clock" style="width:62px;height:62px;color:var(--brand)"></i>
+            <h2>妈妈复诊提醒</h2>
+            <p>09:30 · 市人民医院<br>请带上医保卡和上次检查报告。</p>
+            <div class="modal-actions">
+              <button class="secondary-btn" data-state="normal">稍后提醒</button>
+              <button class="secondary-btn" data-state="normal">知道了</button>
+              <button class="primary-btn" data-state="normal">已完成</button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderDevice() {
+      const renderers = {
+        photo: renderPhotoDevice,
+        mixed: renderMixedDevice,
+        calendar: renderCalendarDevice,
+        tasks: renderTasksDevice,
+        meals: renderMealsDevice,
+        settings: renderSettingsDevice
+      };
+      let html = renderers[devicePage]();
+      if (deviceState === "reminder") html += reminderOverlay();
+      document.getElementById("deviceContent").innerHTML = html;
+      bindDeviceContent();
+      window.lucide && lucide.createIcons();
+    }
+
+    function bindAppContent() {
+      document.querySelectorAll("[data-go]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          appTab = btn.dataset.go;
+          renderApp();
+          syncTabbar();
+        });
+      });
+      document.querySelectorAll("[data-send-step]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          sendStep = Number(btn.dataset.sendStep);
+          if (sendStep < 4) sendResult = "ready";
+          appTab = "send";
+          renderApp();
+          syncTabbar();
+        });
+      });
+      document.querySelectorAll("[data-send-result]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          sendResult = btn.dataset.sendResult;
+          sendStep = 4;
+          appTab = "send";
+          renderApp();
+          syncTabbar();
+        });
+      });
+    }
+
+    function bindDeviceContent() {
+      document.querySelectorAll("[data-state]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          deviceState = btn.dataset.state;
+          renderDevice();
+        });
+      });
+    }
+
+    document.querySelectorAll(".surface-switch button").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const target = btn.dataset.surface;
+        document.querySelectorAll(".surface-switch button").forEach(b => b.classList.toggle("active", b === btn));
+        document.getElementById("appSurface").classList.toggle("hidden", target !== "app");
+        document.getElementById("deviceSurface").classList.toggle("hidden", target !== "device");
+      });
+    });
+
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        appTab = btn.dataset.tab;
+        if (appTab !== "send") {
+          sendStep = 1;
+          sendResult = "ready";
+        }
+        renderApp();
+        syncTabbar();
+      });
+    });
+
+    document.querySelectorAll(".device-nav button").forEach(btn => {
+      btn.addEventListener("click", () => {
+        devicePage = btn.dataset.devicePage;
+        deviceState = "normal";
+        document.querySelectorAll(".device-nav button").forEach(b => b.classList.toggle("active", b === btn));
+        renderDevice();
+      });
+    });
+
+    document.querySelectorAll(".state-demo button").forEach(btn => {
+      btn.addEventListener("click", () => {
+        deviceState = btn.dataset.state;
+        renderDevice();
+      });
+    });
+
+    renderApp();
+    syncTabbar();
+    renderDevice();
+    window.lucide && lucide.createIcons();
+  </script>
+</body>
+</html>
